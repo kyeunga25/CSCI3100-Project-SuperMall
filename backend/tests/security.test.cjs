@@ -132,3 +132,22 @@ test('registration route sends an OTP without logging or returning it', async ()
   assert.ok(result.logs.every(line => !line.includes('654321')));
   assert.ok(!JSON.stringify(body).includes('654321'));
 });
+
+test('cart data validates and casts quantities without a database connection', async () => {
+  const Cart = require('../models/cart');
+  const cart = new Cart({
+    userEmail: 'buyer@example.test',
+    productId: 10,
+    name: 'Example',
+    price: 12,
+    quantity: '2',
+    stock: 4,
+  });
+
+  await cart.validate();
+  assert.equal(cart.quantity, 2);
+  cart.quantity = 'invalid';
+  await assert.rejects(cart.validate(), error =>
+    error.name === 'ValidationError' && error.errors.quantity.name === 'CastError'
+  );
+});
